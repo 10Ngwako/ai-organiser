@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI organiser</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 16px; color: #1d2430; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 160px; font: inherit; padding: 10px; }
+  input, button, select { font: inherit; padding: 6px 10px; }
+  button { background: #00735a; color: white; border: 1px solid #00735a; border-radius: 6px; cursor: pointer; }
+  button.plain { background: white; color: #1d2430; border-color: #ccd3dc; }
+  .task { border: 1px solid #ccd3dc; border-left: 5px solid #00735a; border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
+  .task.high { border-left-color: #c77700; }
+  .task.unverified { border-left-color: #b3261e; }
+  .task.done strong { text-decoration: line-through; color: #555; }
+  textarea.draft { min-height: 64px; margin-top: 8px; color: #555; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  blockquote { margin: 8px 0; padding-left: 10px; border-left: 2px solid #ccd3dc; color: #555; white-space: pre-wrap; }
+  .warning, .error { color: #b3261e; }
+  .added { background: #e8f5f1; border-radius: 6px; padding: 10px 14px; }
+  .small { font-size: .85rem; color: #555; }
+</style>
+</head>
+<body>
+<h1>AI organiser</h1>
+<p>Paste messy notes. Every task shows the line it came from.</p>
+
+<form method="post" action="{{ url_for('index') }}"
+      onsubmit="const b = this.querySelector('button'); b.disabled = true; b.textContent = 'Reading your notes…';">
+  <label for="notes">Notes</label>
+  <textarea id="notes" name="notes" required>{{ notes }}</textarea>
+  <p>
+    <label for="note_date">Notes written on</label>
+    <input type="date" id="note_date" name="note_date" value="{{ note_date }}" required>
+    <button>Make sense of it</button>
+  </p>
+  <p class="small">Your notes and open tasks are sent to Google Gemini. On the free tier Google may use them to improve its products, so do not paste private or confidential text.</p>
+</form>
+
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+
+{% if added %}
+  <div class="added">
+    <strong>Added {{ added.task_count }} new task{{ '' if added.task_count == 1 else 's' }}.</strong>
+    {% if suggestions %}<a href="#changes">Check the changes to confirm.</a>{% endif %}
+    <div>{{ added.summary }}</div>
+  </div>
+{% endif %}
+
+{% if suggestions %}
+  <h2 id="changes">Changes to confirm ({{ suggestions|length }})</h2>
+  {% for s in suggestions %}
+    <div class="task {{ 'unverified' if not s.item.verified }}">
+      <strong>{{ s.task }}</strong>
+      <div>
+        {% if s.change == 'done' %}The new notes say this is finished.
+        {% elif s.differs %}The new notes change {{ s.differs|join('; ') }}
+        {% else %}The new notes mention this again, with no new owner or date.{% endif %}
+      </div>
+      <blockquote>{{ s.item.quote }}</blockquote>
+      {% for w in s.item.warnings %}<div class="warning">{{ w }}</div>{% endfor %}
+      <form class="actions" method="post" action="{{ url_for('suggestion', suggestion_id=s.id) }}">
+        {% if s.change == 'done' %}
+          <button name="answer" value="accept">Mark done</button>
+        {% else %}
+          {% if s.differs %}<button name="answer" value="accept">Update task</button>{% endif %}
+          <button class="plain" name="answer" value="new">Keep as a separate task</button>
+        {% endif %}
+        <button class="plain" name="answer" value="ignore">Ignore</button>
+      </form>
+    </div>
+  {% endfor %}
+{% endif %}
+
+{% if top %}
+  <h2>Today's top three</h2>
+  <ol>
+    {% for t in top %}
+      <li><strong>{{ t.task }}</strong><div class="small">Why: {{ t.reasons|join(', ') }}</div></li>
+    {% endfor %}
+  </ol>
+{% endif %}
+
+{% if unclear %}
+  <h2 id="clarify">Needs clarifying ({{ unclear|length }})</h2>
+  {% for t in unclear %}
+    <div class="task">
+      <strong>{{ t.task }}</strong>
+      <div>Missing: {{ t.missing|join(' and ') }}</div>
+      <textarea class="draft" readonly aria-label="Draft follow-up message">{{ t.message }}</textarea>
+      <form class="actions" method="post" action="{{ url_for('details', task_id=t.id) }}">
+        {% if 'owner' in t.missing %}<input name="owner" aria-label="Owner" placeholder="Owner (or Me)" maxlength="80">{% endif %}
+        {% if 'date' in t.missing %}<input type="date" name="due_date" aria-label="Due date">{% endif %}
+        <button>Save answer</button>
+      </form>
+    </div>
+  {% endfor %}
+{% endif %}
+
+<h2 id="tasks">Your tasks</h2>
+{% for name, tasks in groups.items() if tasks %}
+  <h3>{{ name }} ({{ tasks|length }})</h3>
+  {% for t in tasks %}
+    <div class="task {{ 'high' if t.priority == 1 }} {{ 'unverified' if not t.verified }} {{ 'done' if t.done }}">
+      <strong>{{ t.task }}</strong>
+      <div>Owner: {{ t.owner or 'not stated' }} · Priority: {{ priorities[t.priority] }}</div>
+      <div>Due: {% if t.due_date %}{{ t.due_date }} ({% if t.due_text %}notes say "{{ t.due_text }}"{% else %}set by you{% endif %}){% elif t.due_text %}"{{ t.due_text }}", no exact date{% else %}not stated{% endif %}</div>
+      <blockquote>{{ t.quote }}</blockquote>
+      <div class="small">From notes written on {{ t.note_date }}</div>
+      {% for w in t.warnings %}<div class="warning">{{ w }}</div>{% endfor %}
+      <div class="actions">
+        <form method="post" action="{{ url_for('done', task_id=t.id) }}">
+          <input type="hidden" name="done" value="{{ 0 if t.done else 1 }}">
+          <button>{{ 'Not done' if t.done else 'Mark done' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('priority', task_id=t.id) }}">
+          <select name="priority" aria-label="Priority">
+            {% for value, label in priorities.items() %}
+              <option value="{{ value }}" {{ 'selected' if value == t.priority }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button class="plain">Set priority</button>
+        </form>
+        <form method="post" action="{{ url_for('delete', task_id=t.id) }}" onsubmit="return confirm('Delete this task?')">
+          <button class="plain">Delete</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+{% else %}
+  <p>No tasks yet. Paste some notes above.</p>
+{% endfor %}
+</body>
+</html>

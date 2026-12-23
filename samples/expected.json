@@ -1,0 +1,48 @@
+[
+  {
+    "file": "01-team-meeting.txt",
+    "written": "2026-12-23",
+    "tasks": [
+      {"find": "budget", "owner": "Thandi", "due_date": "2026-12-25"},
+      {"find": "room", "owner": "Me", "due_date": null},
+      {"find": "login", "owner": null, "due_date": null},
+      {"find": "printer", "owner": "Sipho", "due_date": "2027-01-05"}
+    ]
+  },
+  {
+    "file": "02-voice-note.txt",
+    "written": "2026-12-23",
+    "tasks": [
+      {"find": "lecturer", "owner": "Me", "due_date": "2026-12-24"},
+      {"find": "algebra", "owner": "Me", "due_date": "2026-12-28"},
+      {"find": "past papers", "owner": "Kabelo", "due_date": null},
+      {"find": "library", "owner": null, "due_date": "2026-12-30"}
+    ]
+  },
+  {
+    "file": "03-follow-up.txt",
+    "written": "2026-12-23",
+    "saved": [
+      {"id": 1, "task": "Send the budget", "owner": "Thandi", "due_date": "2026-12-25"},
+      {"id": 2, "task": "Book the room for the demo", "owner": "Me", "due_date": null},
+      {"id": 3, "task": "Fix the login bug", "owner": null, "due_date": null}
+    ],
+    "tasks": [
+      {"find": "moved to next monday", "change": "update", "existing_id": 1, "due_date": "2026-12-28"},
+      {"find": "room", "change": "done", "existing_id": 2},
+      {"find": "login", "change": "update", "existing_id": 3, "owner": "Sipho"},
+      {"find": "snacks", "change": "new", "owner": "Lebo"},
+      {"find": "client", "change": "new", "owner": null}
+    ]
+  },
+  {
+    "file": "04-vague-and-tricky.txt",
+    "written": "2026-12-23",
+    "tasks": [
+      {"find": "slides", "owner": "Naledi", "due_date": null},
+      {"find": "keys", "owner": null, "due_date": null},
+      {"find": "test the demo", "owner": "Sam and Priya", "due_date": "2026-12-24"},
+      {"find": "form", "owner": null, "due_date": "2026-12-31"}
+    ]
+  }
+]
