@@ -81,9 +81,9 @@ def save(path, text, note_date, result):
 def _add_task(db, note_id, t):
     db.execute(
         "INSERT INTO tasks (note_id, task, owner, due_date, due_text, quote,"
-        " verified, warnings, priority) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " verified, warnings, priority, done) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (note_id, t["task"], t["owner"], t["due_date"], t["due_text"], t["quote"],
-         t["verified"], json.dumps(t["warnings"]), starting_priority(t["quote"])),
+         t["verified"], json.dumps(t["warnings"]), starting_priority(t["quote"]), t.get("done", False)),
     )
 
 

@@ -57,7 +57,7 @@ For each action item:
 
 Compare each item with the saved tasks below.
 - change "update": the notes move the deadline or owner of a saved task, or mention the same task again. Set existing_id to its id. Give only the owner and deadline that these notes state.
-- change "done": the notes say a saved task is finished. Set existing_id to its id.
+- change "done": the notes say something is already finished. Set existing_id to the id of the matching saved task, or null if no saved task matches.
 - change "new": anything else, with existing_id null. If you are not sure it is the same task, use "new".
 Include updates and finished tasks as items even though they are not new actions.
 
@@ -166,8 +166,11 @@ def extract(notes, note_date, model=call_model, existing=()):
     tasks = []
     for item in answer.get("tasks", []):
         change, existing_id = item.get("change"), item.get("existing_id")
+        finished = False
         # A link to a task that does not exist is treated as a new task.
         if change not in ("update", "done") or existing_id not in known:
+            # Finished work with no saved task must not show up as something still to do.
+            finished = change == "done"
             change, existing_id = "new", None
-        tasks.append({**check_task(item, notes), "change": change, "existing_id": existing_id})
+        tasks.append({**check_task(item, notes), "change": change, "existing_id": existing_id, "done": finished})
     return {"summary": answer.get("summary", ""), "tasks": tasks}

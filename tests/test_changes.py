@@ -78,3 +78,15 @@ def test_deleting_a_task_removes_its_suggestions(db):
     add_second(db, item())
     store.delete_task(db, 1)
     assert store.suggestions(db) == []
+
+
+@pytest.mark.parametrize("unmatched_id", [None, 99])
+def test_finished_item_with_no_saved_task_goes_to_done(tmp_path, unmatched_id):
+    db = tmp_path / "test.db"
+    notes = "I booked the demo room already"
+    found = item(task="Book the demo room", quote=notes, due_text=None, due_date=None,
+                 change="done", existing_id=unmatched_id)
+    store.save(db, notes, TODAY, extract(notes, TODAY, model=lambda p: {"summary": "", "tasks": [found]}))
+    groups = store.grouped_tasks(db, TODAY)
+    assert [t["task"] for t in groups["Done"]] == ["Book the demo room"]
+    assert not groups["No exact date"]
