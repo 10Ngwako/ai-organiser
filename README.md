@@ -72,11 +72,11 @@ The latest run got 17 of 17 expected tasks right. Read that with care: the sampl
 
 ## How I used AI to build it
 
-I built this with Claude Code. It proposed the plan, wrote the code and tests, and wrote the sample notes.
+I built this with Claude Code, i told it the plan, it wrote the code and tests, and wrote the sample notes.
 
 My part:
 
-- I asked for the plan before any code, including how the project would stand out, then had it built one step at a time.
+- I asked for the feasibility of the plannbefore any code, including how the project would stand out, then had it built one step at a time.
 - I ran the app myself with my own Gemini key and reported problems, such as the page loading forever.
 - I went through how the AI's answers are checked, how tasks are stored and how they are ranked.
 
